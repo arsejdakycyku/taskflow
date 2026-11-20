@@ -1,0 +1,1000 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar | TaskFlow</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <style>
+        .calendar-intro { margin-bottom: 22px; }
+        .calendar-intro h2 { font-size: 19px; font-weight: 800; color: #252940; }
+        .calendar-intro p { font-size: 11px; color: #9297a9; margin-top: 6px; }
+
+        .calendar-overview {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 22px;
+        }
+
+        .overview-card {
+            background: white;
+            border: 1px solid #eceef4;
+            border-radius: 13px;
+            padding: 19px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .overview-icon {
+            width: 43px;
+            height: 43px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .overview-icon.purple { background: #f0edff; color: #7567e8; }
+        .overview-icon.orange { background: #fff3e8; color: #e69a4c; }
+        .overview-icon.green { background: #e9f8f0; color: #48ae7b; }
+
+        .overview-card small {
+            display: block;
+            color: #9297a9;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .overview-card strong {
+            display: block;
+            color: #252940;
+            font-size: 23px;
+            margin-top: 5px;
+        }
+
+        .calendar-card, .schedule-panel {
+            background: white;
+            border: 1px solid #eceef4;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 24px;
+        }
+
+        .calendar-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .calendar-toolbar h2 { font-size: 20px; font-weight: 800; color: #252940; }
+
+        .calendar-actions { display: flex; gap: 8px; align-items: center; }
+
+        .calendar-actions a {
+            background: #f0edff;
+            color: #7567e8;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: .2s;
+        }
+
+        .calendar-actions a:hover { background: #7567e8; color: white; }
+        .calendar-actions .today-button { background: #7567e8; color: white; }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 9px;
+        }
+
+        .weekday {
+            text-align: center;
+            color: #9297a9;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 12px 0;
+            text-transform: uppercase;
+        }
+
+        .calendar-day {
+            min-height: 105px;
+            min-width: 0;
+            padding: 10px;
+            border: 1px solid #eceef4;
+            background: #fafbfe;
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .calendar-day.empty { background: transparent; border: none; }
+
+        button.calendar-day {
+            display: block;
+            width: 100%;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            color: #252940;
+            transition: .2s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        button.calendar-day:hover {
+            border-color: #a69cf1;
+            background: #f8f7ff;
+            transform: translateY(-2px);
+        }
+
+        .calendar-day.today { border: 2px solid #7567e8; background: #f8f7ff; }
+        .calendar-day.selected { border: 2px solid #7567e8; background: #f0edff; }
+
+        .day-number {
+            font-size: 13px;
+            font-weight: 800;
+            width: 27px;
+            height: 27px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .calendar-day.today .day-number { background: #7567e8; color: white; }
+
+        .day-indicators {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 8px;
+            pointer-events: none;
+        }
+
+        .day-indicator {
+            display: block;
+            padding: 5px 6px;
+            border-radius: 5px;
+            font-size: 9px;
+            font-weight: 700;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .task-indicator { background: #fff1e5; color: #d8893d; }
+        .project-indicator { background: #eeeaff; color: #6254d6; }
+
+        .calendar-legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 22px;
+            padding-top: 17px;
+            border-top: 1px solid #f0f0f5;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            color: #777d91;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+        .task-dot { background: #e69a4c; }
+        .project-dot { background: #7567e8; }
+        .today-dot { background: #48ae7b; }
+
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .schedule-header h2 { font-size: 18px; color: #252940; font-weight: 800; }
+        .schedule-header p { font-size: 11px; color: #9297a9; margin-top: 6px; }
+
+        .filter-reset {
+            border: none;
+            background: #f0edff;
+            color: #7567e8;
+            padding: 9px 13px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .filter-reset:hover { background: #7567e8; color: white; }
+
+        .day-section { margin-top: 25px; }
+        .day-section:first-child { margin-top: 0; }
+
+        .day-section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .day-section-heading h3 { font-size: 14px; color: #343950; font-weight: 800; }
+
+        .section-count {
+            padding: 5px 9px;
+            border-radius: 15px;
+            font-size: 9px;
+            font-weight: 700;
+        }
+
+        .task-count { color: #d8893d; background: #fff1e5; }
+        .project-count { color: #7567e8; background: #efedff; }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #eceef4;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .calendar-table { width: 100%; border-collapse: collapse; min-width: 500px; }
+
+        .calendar-table th {
+            background: #f5f3ff;
+            color: #6254d6;
+            padding: 14px;
+            text-align: left;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .calendar-table td {
+            padding: 14px;
+            border-top: 1px solid #f0f0f5;
+            font-size: 11px;
+            color: #62677a;
+            vertical-align: middle;
+        }
+
+        .calendar-table tbody tr:hover td { background: #fcfbff; }
+        .table-name { color: #343950 !important; font-weight: 700; }
+        .date-text { white-space: nowrap; }
+
+        .status-pill {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 9px;
+            font-weight: 700;
+            background: #fff3e8;
+            color: #d8893d;
+            white-space: nowrap;
+        }
+
+        .status-pill.completed { background: #e9f8f0; color: #26935e; }
+        .status-pill.active { background: #efedff; color: #7567e8; }
+
+        .empty-calendar {
+            background: #fcfbff;
+            border: 1px dashed #d9d4f5;
+            border-radius: 13px;
+            padding: 35px 15px;
+            text-align: center;
+        }
+
+        .empty-cartoon {
+            font-size: 68px;
+            margin-bottom: 12px;
+            animation: floatCartoon 3s ease-in-out infinite;
+        }
+
+        .empty-calendar h3 { font-size: 15px; color: #343950; margin-bottom: 8px; }
+        .empty-calendar p { color: #9295a3; font-size: 11px; line-height: 1.7; }
+        .empty-decoration { margin-top: 14px; color: #7567e8; font-size: 11px; font-weight: 700; }
+
+        @keyframes floatCartoon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+        }
+
+        .calendar-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: #f5f3ff;
+            color: #7567e8;
+            padding: 17px;
+            border-radius: 10px;
+            margin-top: 22px;
+            font-size: 11px;
+        }
+
+        .calendar-note p { color: #7772b2; margin-top: 5px; line-height: 1.5; }
+
+        /* USER PROFILE */
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+        }
+
+        .profile-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .profile-info strong {
+            display: block;
+            font-size: 13px;
+            color: #252a41;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-info small {
+            display: block;
+            color: #9296a6;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            border-radius: 12px;
+            background: #7567e8;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 15px;
+            text-transform: uppercase;
+        }
+
+        .logout-button {
+            display: block;
+            margin-top: 10px;
+            padding: 9px 12px;
+            background: #f3f1ff;
+            color: #7567e8;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            transition: 0.2s;
+        }
+
+        .logout-button:hover {
+            background: #e8e4ff;
+        }
+
+        /* DATE POPUP */
+
+        .calendar-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(27, 29, 48, 0.58);
+            backdrop-filter: blur(3px);
+        }
+
+        .calendar-modal.show {
+            display: flex;
+        }
+
+        .calendar-modal-content {
+            width: 100%;
+            max-width: 850px;
+            max-height: 85vh;
+            overflow-y: auto;
+            background: #ffffff;
+            border-radius: 17px;
+            padding: 25px;
+            box-shadow: 0 20px 70px rgba(0, 0, 0, 0.2);
+            animation: popupAppear 0.22s ease;
+        }
+
+        @keyframes popupAppear {
+            from { opacity: 0; transform: translateY(15px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .calendar-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 22px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f0f0f5;
+        }
+
+        .calendar-modal-header h2 {
+            font-size: 19px;
+            color: #252940;
+            font-weight: 800;
+        }
+
+        .close-calendar-modal {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 9px;
+            background: #f3f1ff;
+            color: #7567e8;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .close-calendar-modal:hover {
+            background: #7567e8;
+            color: white;
+        }
+
+        .modal-subtitle {
+            color: #9297a9;
+            font-size: 11px;
+            margin: -10px 0 20px;
+        }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        @media (max-width: 700px) {
+            .calendar-card, .schedule-panel { padding: 13px; }
+            .calendar-overview { grid-template-columns: 1fr; gap: 9px; }
+            .overview-card { padding: 13px; }
+            .calendar-grid { gap: 4px; }
+            .calendar-day { min-height: 76px; padding: 4px; }
+            .weekday { font-size: 8px; padding: 8px 0; }
+            .day-number { width: 23px; height: 23px; font-size: 11px; }
+            .day-indicators { gap: 3px; margin-top: 5px; }
+            .day-indicator { font-size: 7px; padding: 3px; }
+            .calendar-toolbar h2 { font-size: 17px; }
+            .calendar-actions a { padding: 9px 11px; font-size: 10px; }
+            .empty-cartoon { font-size: 55px; }
+            .calendar-modal { padding: 10px; }
+            .calendar-modal-content { padding: 16px; max-height: 90vh; }
+            .calendar-modal-header h2 { font-size: 16px; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">✦</div>
+            <span>TaskFlow</span>
+        </div>
+
+        <div class="menu-label">WORKSPACE</div>
+
+        <nav class="navigation">
+            <a href="/" class="nav-link"><span class="nav-icon">▦</span>Dashboard</a>
+            <a href="/tasks" class="nav-link"><span class="nav-icon">✓</span>My Tasks</a>
+            <a href="/projects" class="nav-link"><span class="nav-icon">▣</span>Projects</a>
+            <a href="/calendar" class="nav-link active"><span class="nav-icon">▦</span>Calendar</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="profile">
+
+                <div class="avatar">
+                    {{ session.get('user_name', 'U')[0] }}
+                </div>
+
+                <div class="profile-info">
+                    <strong>
+                        {{ session.get('user_name', 'User') }}
+                    </strong>
+                    <small>Personal account</small>
+                </div>
+
+            </div>
+
+            <a href="{{ url_for('logout') }}" class="logout-button">
+                ↪ Logout
+            </a>
+
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <div class="topbar">
+            <div>
+                <div class="breadcrumb">Workspace / Calendar</div>
+                <h1>Calendar</h1>
+                <p>Plan your tasks, manage projects and stay organized.</p>
+            </div>
+
+            <div class="topbar-right">
+                <div class="date-label">TODAY</div>
+                <div class="today-label">{{ today }}</div>
+            </div>
+        </div>
+
+        <div class="calendar-intro">
+            <h2>Your schedule</h2>
+            <p>All your projects and tasks in one organized place.</p>
+        </div>
+
+        <!-- OVERVIEW -->
+
+        <div class="calendar-overview">
+            <div class="overview-card">
+                <div class="overview-icon purple">✓</div>
+                <div><small>Total tasks</small><strong id="total-tasks">0</strong></div>
+            </div>
+
+            <div class="overview-card">
+                <div class="overview-icon orange">▣</div>
+                <div><small>Total projects</small><strong id="total-projects">0</strong></div>
+            </div>
+
+            <div class="overview-card">
+                <div class="overview-icon green">✦</div>
+                <div><small>Total items</small><strong id="total-items">0</strong></div>
+            </div>
+        </div>
+
+        <!-- CALENDAR -->
+
+        <div class="calendar-card">
+            <div class="calendar-toolbar">
+                <h2>{{ month_name }} {{ year }}</h2>
+
+                <div class="calendar-actions">
+                    <a href="{{ url_for('calendar_page', month=previous_month, year=previous_year) }}" aria-label="Previous month">‹</a>
+                    <a href="{{ url_for('calendar_page') }}" class="today-button">Today</a>
+                    <a href="{{ url_for('calendar_page', month=next_month, year=next_year) }}" aria-label="Next month">›</a>
+                </div>
+            </div>
+
+            <div class="calendar-grid" id="calendar-grid">
+                {% for day_name in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+                    <div class="weekday">{{ day_name }}</div>
+                {% endfor %}
+
+                {% for week in weeks %}
+                    {% for day in week %}
+                        {% if day == 0 %}
+                            <div class="calendar-day empty"></div>
+                        {% else %}
+                            {% set current_date = "%04d-%02d-%02d"|format(year, month, day) %}
+                            <button
+                                type="button"
+                                class="calendar-day {% if current_date == today %}today{% endif %}"
+                                data-date="{{ current_date }}"
+                                aria-label="Show schedule for {{ current_date }}"
+                            >
+                                <span class="day-number">{{ day }}</span>
+                                <div class="day-indicators">
+                                    {% if current_date in tasks_by_date %}
+                                        <span class="day-indicator task-indicator">
+                                            ✓ {{ tasks_by_date[current_date]|length }} task(s)
+                                        </span>
+                                    {% endif %}
+
+                                    {% if current_date in projects_by_date %}
+                                        <span class="day-indicator project-indicator">
+                                            ▣ {{ projects_by_date[current_date]|length }} project(s)
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </button>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            </div>
+
+            <div class="calendar-legend">
+                <div class="legend-item"><span class="legend-dot task-dot"></span>Scheduled tasks</div>
+                <div class="legend-item"><span class="legend-dot project-dot"></span>Scheduled projects</div>
+                <div class="legend-item"><span class="legend-dot today-dot"></span>Today</div>
+            </div>
+
+            <div class="calendar-note">
+                <div>✦</div>
+                <div>
+                    <strong>Quick tip</strong>
+                    <p>Choose any date to open its projects and tasks. Press "Show all" to return to your complete schedule.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALL PROJECTS AND TASKS -->
+
+        <div class="schedule-panel">
+            <div class="schedule-header">
+                <div>
+                    <h2>All Projects & Tasks</h2>
+                    <p id="schedule-subtitle">Your complete schedule at a glance.</p>
+                </div>
+                <button type="button" class="filter-reset" id="show-all-button">Show all</button>
+            </div>
+
+            <div id="schedule-content"></div>
+        </div>
+
+        <div class="footer">
+            <span>© 2026 TaskFlow</span>
+            <span>Organize your work. Achieve more.</span>
+        </div>
+
+    </main>
+</div>
+
+<!-- DATE POPUP -->
+
+<div class="calendar-modal" id="calendar-modal" aria-hidden="true">
+    <div class="calendar-modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="calendar-modal-header">
+            <h2 id="modal-title">Schedule</h2>
+            <button
+                type="button"
+                class="close-calendar-modal"
+                id="close-calendar-modal"
+                aria-label="Close popup"
+            >×</button>
+        </div>
+
+        <p class="modal-subtitle" id="modal-subtitle"></p>
+        <div id="modal-schedule-content"></div>
+    </div>
+</div>
+
+<!-- DATA FROM FLASK -->
+
+<script type="application/json" id="tasks-data">{{ all_tasks | tojson }}</script>
+<script type="application/json" id="projects-data">{{ all_projects | tojson }}</script>
+<script type="application/json" id="tasks-by-date">{{ tasks_by_date | tojson }}</script>
+<script type="application/json" id="projects-by-date">{{ projects_by_date | tojson }}</script>
+
+<script>
+(function () {
+    "use strict";
+
+    function readData(id) {
+        const element = document.getElementById(id);
+
+        if (!element) {
+            return [];
+        }
+
+        try {
+            return JSON.parse(element.textContent || "[]");
+        } catch (error) {
+            console.error("Could not read calendar data:", id, error);
+            return [];
+        }
+    }
+
+    const allTasks = readData("tasks-data");
+    const allProjects = readData("projects-data");
+    const tasksByDate = readData("tasks-by-date");
+    const projectsByDate = readData("projects-by-date");
+
+    const scheduleContent = document.getElementById("schedule-content");
+    const scheduleSubtitle = document.getElementById("schedule-subtitle");
+    const calendarGrid = document.getElementById("calendar-grid");
+    const showAllButton = document.getElementById("show-all-button");
+
+    const modal = document.getElementById("calendar-modal");
+    const modalTitle = document.getElementById("modal-title");
+    const modalSubtitle = document.getElementById("modal-subtitle");
+    const modalContent = document.getElementById("modal-schedule-content");
+    const closeModalButton = document.getElementById("close-calendar-modal");
+
+    const calendarDays = document.querySelectorAll(".calendar-day[data-date]");
+
+    document.getElementById("total-tasks").textContent = allTasks.length;
+    document.getElementById("total-projects").textContent = allProjects.length;
+    document.getElementById("total-items").textContent =
+        allTasks.length + allProjects.length;
+
+    function getTaskName(task) {
+        return task.title || task.name || "Untitled task";
+    }
+
+    function getDescription(item) {
+        return item.description || "No description";
+    }
+
+    function getStatus(item) {
+        return item.status || "Pending";
+    }
+
+    function createStatus(statusText) {
+        const status = document.createElement("span");
+        status.className = "status-pill";
+
+        const normalized = String(statusText).trim().toLowerCase();
+
+        if (
+            normalized === "completed" ||
+            normalized === "done" ||
+            normalized === "finished"
+        ) {
+            status.classList.add("completed");
+        } else if (
+            normalized === "active" ||
+            normalized === "in progress" ||
+            normalized === "in-progress"
+        ) {
+            status.classList.add("active");
+        }
+
+        status.textContent = statusText;
+        return status;
+    }
+
+    function createEmptyState() {
+        const empty = document.createElement("div");
+        empty.className = "empty-calendar";
+
+        const cartoon = document.createElement("div");
+        cartoon.className = "empty-cartoon";
+        cartoon.textContent = "🐻";
+
+        const title = document.createElement("h3");
+        title.textContent = "Oops... no projects or tasks right now";
+
+        const paragraph = document.createElement("p");
+        paragraph.textContent =
+            "There are no projects or tasks scheduled for this date.";
+
+        const decoration = document.createElement("div");
+        decoration.className = "empty-decoration";
+        decoration.textContent = "✦ Your schedule is clear! ✦";
+
+        empty.append(cartoon, title, paragraph, decoration);
+
+        return empty;
+    }
+
+    function createTable(items, type) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "table-wrapper";
+
+        const table = document.createElement("table");
+        table.className = "calendar-table";
+
+        const headers = [
+            type === "task" ? "Task name" : "Project name",
+            "Description",
+            "Status",
+            "Due date"
+        ];
+
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+
+        headers.forEach(function (header) {
+            const th = document.createElement("th");
+            th.textContent = header;
+            headerRow.appendChild(th);
+        });
+
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+
+        items.forEach(function (item) {
+            const row = document.createElement("tr");
+
+            const nameCell = document.createElement("td");
+            nameCell.className = "table-name";
+            nameCell.textContent = type === "task"
+                ? getTaskName(item)
+                : (item.name || "Untitled project");
+
+            const descriptionCell = document.createElement("td");
+            descriptionCell.textContent = getDescription(item);
+
+            const statusCell = document.createElement("td");
+            statusCell.appendChild(createStatus(getStatus(item)));
+
+            const dateCell = document.createElement("td");
+            dateCell.className = "date-text";
+            dateCell.textContent = item.due_date || "Not specified";
+
+            row.append(nameCell, descriptionCell, statusCell, dateCell);
+            tbody.appendChild(row);
+        });
+
+        table.appendChild(tbody);
+        wrapper.appendChild(table);
+
+        return wrapper;
+    }
+
+    function createSection(title, items, type) {
+        const section = document.createElement("div");
+        section.className = "day-section";
+
+        const heading = document.createElement("div");
+        heading.className = "day-section-heading";
+
+        const headingTitle = document.createElement("h3");
+        headingTitle.textContent = title;
+
+        const count = document.createElement("span");
+        count.className =
+            "section-count " +
+            (type === "task" ? "task-count" : "project-count");
+
+        count.textContent = items.length + " item(s)";
+
+        heading.append(headingTitle, count);
+        section.appendChild(heading);
+        section.appendChild(createTable(items, type));
+
+        return section;
+    }
+
+    function displaySchedule(container, tasks, projects) {
+        container.replaceChildren();
+
+        if (tasks.length === 0 && projects.length === 0) {
+            container.appendChild(createEmptyState());
+            return;
+        }
+
+        if (projects.length > 0) {
+            container.appendChild(
+                createSection("▣ Projects", projects, "project")
+            );
+        }
+
+        if (tasks.length > 0) {
+            container.appendChild(
+                createSection("✓ Tasks", tasks, "task")
+            );
+        }
+    }
+
+    function openModal() {
+        modal.classList.add("show");
+        modal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("modal-open");
+        closeModalButton.focus();
+    }
+
+    function closeModal() {
+        modal.classList.remove("show");
+        modal.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("modal-open");
+
+        calendarDays.forEach(function (day) {
+            day.classList.remove("selected");
+        });
+    }
+
+    function showSelectedDate(selectedDate) {
+        calendarDays.forEach(function (day) {
+            day.classList.toggle(
+                "selected",
+                day.dataset.date === selectedDate
+            );
+        });
+
+        const parts = selectedDate.split("-").map(Number);
+
+        const formattedDate = new Date(
+            parts[0],
+            parts[1] - 1,
+            parts[2]
+        ).toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+
+        const tasks = tasksByDate[selectedDate] || [];
+        const projects = projectsByDate[selectedDate] || [];
+
+        modalTitle.textContent = "Schedule for " + formattedDate;
+
+        modalSubtitle.textContent =
+            tasks.length + " task(s) and " +
+            projects.length + " project(s) scheduled.";
+
+        displaySchedule(modalContent, tasks, projects);
+
+        openModal();
+    }
+
+    function showAllSchedule() {
+        closeModal();
+
+        scheduleSubtitle.textContent =
+            allTasks.length + " task(s) and " +
+            allProjects.length + " project(s) in total.";
+
+        displaySchedule(scheduleContent, allTasks, allProjects);
+    }
+
+    // Open the popup when a calendar date is clicked.
+
+    calendarGrid.addEventListener("click", function (event) {
+        const button = event.target.closest("button[data-date]");
+
+        if (!button || !calendarGrid.contains(button)) {
+            return;
+        }
+
+        showSelectedDate(button.dataset.date);
+    });
+
+    // Show all projects and tasks again.
+
+    showAllButton.addEventListener("click", showAllSchedule);
+
+    // Close popup using the X button.
+
+    closeModalButton.addEventListener("click", closeModal);
+
+    // Close popup by clicking outside the popup content.
+
+    modal.addEventListener("click", function (event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+
+    // Close popup using Escape.
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && modal.classList.contains("show")) {
+            closeModal();
+        }
+    });
+
+    // Show every project and task when Calendar first opens.
+
+    showAllSchedule();
+
+})();
+</script>
+
+</body>
+</html>

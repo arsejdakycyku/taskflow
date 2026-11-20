@@ -1,0 +1,365 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow | Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .profile-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .profile-info strong {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .profile-info small {
+            display: block;
+        }
+
+        .logout-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #d65b63;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        .logout-button:hover {
+            color: #ad303b;
+        }
+
+        .avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">T</div>
+            <span>TaskFlow</span>
+        </div>
+
+        <div class="menu-label">WORKSPACE</div>
+
+        <nav class="navigation">
+
+            <a href="/" class="nav-link active">
+                <span class="nav-icon">▦</span>
+                Dashboard
+            </a>
+
+            <a href="/tasks" class="nav-link">
+                <span class="nav-icon">☷</span>
+                My Tasks
+            </a>
+
+            <a href="/projects" class="nav-link">
+                <span class="nav-icon">▣</span>
+                Projects
+            </a>
+
+            <a href="/calendar" class="nav-link">
+                <span class="nav-icon">▦</span>
+                Calendar
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="profile">
+
+                <div class="avatar">
+                    {{ session.get('user_name', 'U')[0] }}
+                </div>
+
+                <div class="profile-info">
+                    <strong>{{ session.get('user_name', 'User') }}</strong>
+                    <small>Personal account</small>
+
+                    <a href="{{ url_for('logout') }}" class="logout-button">
+                        ↪ Logout
+                    </a>
+                </div>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <span class="breadcrumb">Workspace / Dashboard</span>
+                <h1>Dashboard</h1>
+                <p>Welcome back, {{ session.get('user_name', 'User') }}! Here's your productivity overview.</p>
+            </div>
+
+            <div class="topbar-right">
+                <div class="date-label">YOUR WORKSPACE</div>
+                <div class="today-label">Personal Dashboard</div>
+            </div>
+
+        </header>
+
+        <section class="welcome-banner">
+
+            <div>
+                <span class="welcome-tag">YOUR PRODUCTIVITY SPACE</span>
+
+                <h2>Make today productive.</h2>
+
+                <p>
+                    Stay organized, focus on your priorities and get things done.
+                </p>
+
+                <a href="/tasks" class="primary-button">
+                    View my tasks →
+                </a>
+            </div>
+
+            <div class="welcome-decoration">
+                <div class="decoration-circle circle-one"></div>
+                <div class="decoration-circle circle-two"></div>
+                <div class="decoration-card">✦</div>
+            </div>
+
+        </section>
+
+        <section class="section-heading">
+            <div>
+                <h2>Overview</h2>
+                <p>Track your progress at a glance.</p>
+            </div>
+        </section>
+
+        <section class="stats">
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-title">Total Tasks</span>
+                    <span class="stat-icon purple">☷</span>
+                </div>
+
+                <h3>{{ total_tasks }}</h3>
+                <p class="stat-description">All your tasks</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-title">Pending Tasks</span>
+                    <span class="stat-icon orange">◷</span>
+                </div>
+
+                <h3>{{ pending_tasks }}</h3>
+                <p class="stat-description">Tasks waiting to be completed</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-title">Completed</span>
+                    <span class="stat-icon green">✓</span>
+                </div>
+
+                <h3>{{ completed_tasks }}</h3>
+                <p class="stat-description">Successfully finished</p>
+            </div>
+
+        </section>
+
+        <section class="dashboard-grid">
+
+            <div class="panel progress-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h2>Productivity</h2>
+                        <p>Your task completion progress</p>
+                    </div>
+
+                    <span class="panel-menu">•••</span>
+                </div>
+
+                <div class="progress-content">
+
+                    <div class="progress-circle"
+                         style="--progress: {{ progress }}%;">
+
+                        <div class="progress-inner">
+                            <strong>{{ progress }}%</strong>
+                            <span>Completed</span>
+                        </div>
+
+                    </div>
+
+                    <div class="progress-details">
+
+                        <div class="legend-item">
+                            <span class="legend-dot purple-dot"></span>
+                            <span>Completed</span>
+                            <strong>{{ completed_tasks }}</strong>
+                        </div>
+
+                        <div class="legend-item">
+                            <span class="legend-dot orange-dot"></span>
+                            <span>Pending</span>
+                            <strong>{{ pending_tasks }}</strong>
+                        </div>
+
+                        <div class="legend-item">
+                            <span class="legend-dot gray-dot"></span>
+                            <span>Total Tasks</span>
+                            <strong>{{ total_tasks }}</strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="panel quick-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h2>Quick Access</h2>
+                        <p>Manage your workspace</p>
+                    </div>
+                </div>
+
+                <a href="/tasks" class="quick-link">
+                    <span class="quick-icon purple">☷</span>
+
+                    <span>
+                        <strong>My Tasks</strong>
+                        <small>Create and organize tasks</small>
+                    </span>
+
+                    <span class="arrow">→</span>
+                </a>
+
+                <a href="/projects" class="quick-link">
+                    <span class="quick-icon orange">▣</span>
+
+                    <span>
+                        <strong>My Projects</strong>
+                        <small>Organize your projects</small>
+                    </span>
+
+                    <span class="arrow">→</span>
+                </a>
+
+                <a href="/calendar" class="quick-link">
+                    <span class="quick-icon green">▦</span>
+
+                    <span>
+                        <strong>Calendar</strong>
+                        <small>Keep track of your schedule</small>
+                    </span>
+
+                    <span class="arrow">→</span>
+                </a>
+
+            </div>
+
+        </section>
+
+        <section class="panel recent-panel">
+
+            <div class="panel-heading">
+
+                <div>
+                    <h2>Workspace Summary</h2>
+                    <p>Your current project overview</p>
+                </div>
+
+                <a href="/projects" class="view-all">
+                    View Projects →
+                </a>
+
+            </div>
+
+            <div class="stats">
+
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-title">Total Projects</span>
+                        <span class="stat-icon purple">▣</span>
+                    </div>
+
+                    <h3>{{ total_projects }}</h3>
+                    <p class="stat-description">All your projects</p>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-title">Active Projects</span>
+                        <span class="stat-icon orange">◷</span>
+                    </div>
+
+                    <h3>{{ active_projects }}</h3>
+                    <p class="stat-description">Currently in progress</p>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-title">Completed Projects</span>
+                        <span class="stat-icon green">✓</span>
+                    </div>
+
+                    <h3>{{ completed_projects }}</h3>
+                    <p class="stat-description">Successfully completed</p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            <span>© 2026 TaskFlow</span>
+            <span>Organize your work. Achieve more.</span>
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>

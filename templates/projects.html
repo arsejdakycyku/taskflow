@@ -1,0 +1,903 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projects | TaskFlow</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .project-form {
+            display: grid;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .project-input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #eceef4;
+            border-radius: 9px;
+            font-size: 13px;
+            outline: none;
+            font-family: inherit;
+            background: white;
+            box-sizing: border-box;
+        }
+
+        .project-input:focus {
+            border-color: #7567e8;
+        }
+
+        .project-description {
+            min-height: 95px;
+            resize: vertical;
+        }
+
+        .date-field {
+            display: grid;
+            gap: 8px;
+        }
+
+        .date-field label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #343950;
+        }
+
+        .date-hint {
+            color: #9295a3;
+            font-size: 11px;
+        }
+
+        .project-add {
+            background: #7567e8;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 600;
+            justify-self: start;
+        }
+
+        .project-add:hover {
+            background: #6254d5;
+        }
+
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+            margin-top: 25px;
+        }
+
+        .project-card {
+            background: white;
+            border: 1px solid #eceef4;
+            border-radius: 13px;
+            padding: 22px;
+            transition: 0.2s;
+            min-width: 0;
+        }
+
+        .project-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(30, 35, 70, 0.06);
+        }
+
+        .project-icon {
+            width: 43px;
+            height: 43px;
+            border-radius: 12px;
+            background: #efedff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 21px;
+            margin-bottom: 17px;
+        }
+
+        .project-card h3 {
+            color: #252a41;
+            font-size: 16px;
+            margin-bottom: 9px;
+            overflow-wrap: anywhere;
+        }
+
+        .project-card p {
+            color: #85899a;
+            font-size: 13px;
+            line-height: 1.6;
+            min-height: 40px;
+            overflow-wrap: anywhere;
+        }
+
+        .project-status {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            background: #e5f7ed;
+            color: #16834a;
+        }
+
+        .project-status.completed {
+            background: #efedff;
+            color: #7567e8;
+        }
+
+        .project-date {
+            margin-top: 13px;
+            padding: 10px;
+            background: #f7f6ff;
+            border-radius: 8px;
+            color: #6254d6;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .project-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        .project-button {
+            padding: 9px 12px;
+            border: none;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .finish-project {
+            background: #e5f7ed;
+            color: #16834a;
+        }
+
+        .remove-project {
+            background: #fdeaea;
+            color: #d64545;
+        }
+
+        .empty-projects {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 45px 10px;
+            color: #888;
+        }
+
+        .create-file-box {
+            padding: 17px;
+            border: 1px dashed #c9c4ef;
+            background: #faf9ff;
+            border-radius: 11px;
+        }
+
+        .create-file-title {
+            display: block;
+            color: #343950;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 9px;
+        }
+
+        .create-file-description {
+            display: block;
+            color: #9295a3;
+            font-size: 11px;
+            margin-bottom: 13px;
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 11px;
+            border: 1px dashed #c9c4ef;
+            background: #faf9ff;
+            border-radius: 9px;
+            font-size: 11px;
+            color: #777;
+            box-sizing: border-box;
+        }
+
+        .selected-file-name {
+            color: #7567e8;
+            font-size: 11px;
+            margin-top: 9px;
+            overflow-wrap: anywhere;
+        }
+
+        .attachment-section {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid #eceef4;
+        }
+
+        .attachment-heading {
+            font-size: 13px;
+            font-weight: 700;
+            color: #343950;
+            margin-bottom: 12px;
+        }
+
+        .attachment-list {
+            display: grid;
+            gap: 12px;
+            margin-top: 17px;
+        }
+
+        .attachment-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f8f9fc;
+            border: 1px solid #eceef4;
+            padding: 10px;
+            border-radius: 9px;
+            min-width: 0;
+        }
+
+        .attachment-preview {
+            width: 48px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 7px;
+            flex-shrink: 0;
+        }
+
+        .attachment-file-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #efedff;
+            border-radius: 7px;
+            font-size: 21px;
+            flex-shrink: 0;
+        }
+
+        .attachment-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .attachment-info strong {
+            display: block;
+            font-size: 11px;
+            color: #343950;
+            overflow-wrap: anywhere;
+        }
+
+        .attachment-info small {
+            color: #9295a3;
+            font-size: 10px;
+        }
+
+        .attachment-links {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 5px;
+        }
+
+        .attachment-links a {
+            color: #7567e8;
+            text-decoration: none;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .no-attachments {
+            font-size: 11px;
+            color: #999;
+            margin-top: 12px;
+        }
+
+        /* USER PROFILE */
+
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+        }
+
+        .profile-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .profile-info strong {
+            display: block;
+            font-size: 13px;
+            color: #252a41;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-info small {
+            display: block;
+            color: #9296a6;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            border-radius: 12px;
+            background: #7567e8;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 15px;
+            text-transform: uppercase;
+        }
+
+        .logout-button {
+            display: block;
+            margin-top: 10px;
+            padding: 9px 12px;
+            background: #f3f1ff;
+            color: #7567e8;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            transition: 0.2s;
+        }
+
+        .logout-button:hover {
+            background: #e8e4ff;
+        }
+
+        /* DELETE MODAL */
+
+        .delete-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 25, 45, 0.55);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .delete-modal-content {
+            background: white;
+            width: 100%;
+            max-width: 420px;
+            padding: 35px 25px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+            animation: modalAppear 0.25s ease;
+        }
+
+        .modal-cartoon {
+            font-size: 65px;
+            margin-bottom: 15px;
+        }
+
+        .delete-modal-content h2 {
+            color: #252a41;
+            margin-bottom: 12px;
+        }
+
+        .delete-modal-content p {
+            color: #85899a;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .modal-button {
+            border: none;
+            padding: 12px 22px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .cancel-button {
+            background: #f0f1f6;
+            color: #555;
+        }
+
+        .confirm-button {
+            background: #e65365;
+            color: white;
+        }
+
+        @keyframes modalAppear {
+            from {
+                opacity: 0;
+                transform: translateY(15px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @media(max-width: 600px) {
+            .project-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">T</div>
+            <span>TaskFlow</span>
+        </div>
+
+        <div class="menu-label">WORKSPACE</div>
+
+        <nav class="navigation">
+
+            <a href="/" class="nav-link">
+                <span class="nav-icon">▦</span>
+                Dashboard
+            </a>
+
+            <a href="/tasks" class="nav-link">
+                <span class="nav-icon">☷</span>
+                My Tasks
+            </a>
+
+            <a href="/projects" class="nav-link active">
+                <span class="nav-icon">▣</span>
+                Projects
+            </a>
+
+            <a href="/calendar" class="nav-link">
+                <span class="nav-icon">▦</span>
+                Calendar
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="profile">
+
+                <div class="avatar">
+                    {{ session.get('user_name', 'U')[0] }}
+                </div>
+
+                <div class="profile-info">
+                    <strong>
+                        {{ session.get('user_name', 'User') }}
+                    </strong>
+                    <small>Personal account</small>
+                </div>
+
+            </div>
+
+            <a href="{{ url_for('logout') }}" class="logout-button">
+                ↪ Logout
+            </a>
+
+        </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <span class="breadcrumb">Workspace / Projects</span>
+                <h1>Projects</h1>
+                <p>Plan, organize and manage your projects.</p>
+            </div>
+
+            <div class="topbar-right">
+                <div class="date-label">YOUR WORKSPACE</div>
+                <div class="today-label">Project Management</div>
+            </div>
+
+        </header>
+
+
+        <!-- WELCOME BANNER -->
+
+        <section class="welcome-banner">
+
+            <div>
+                <span class="welcome-tag">YOUR IDEAS, ORGANIZED</span>
+                <h2>Bring your projects to life.</h2>
+                <p>Keep everything organized and make progress one step at a time.</p>
+            </div>
+
+            <div class="welcome-decoration">
+                <div class="decoration-circle circle-one"></div>
+                <div class="decoration-circle circle-two"></div>
+                <div class="decoration-card">✦</div>
+            </div>
+
+        </section>
+
+
+        <!-- CREATE PROJECT -->
+
+        <section class="panel" style="margin-top:25px;">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>Create a Project</h2>
+                    <p>Start something new and keep track of your progress.</p>
+                </div>
+            </div>
+
+            <form
+                action="/add-project"
+                method="POST"
+                enctype="multipart/form-data"
+                class="project-form"
+            >
+
+                <input
+                    type="text"
+                    name="name"
+                    class="project-input"
+                    placeholder="Project name..."
+                    maxlength="100"
+                    required
+                >
+
+                <textarea
+                    name="description"
+                    class="project-input project-description"
+                    placeholder="Write a short project description..."
+                    maxlength="500"
+                ></textarea>
+
+                <div class="date-field">
+
+                    <label for="project-date">📅 Project Deadline</label>
+
+                    <input
+                        type="date"
+                        id="project-date"
+                        name="due_date"
+                        class="project-input"
+                    >
+
+                    <span class="date-hint">
+                        Choose the date when you want this project to appear in your calendar.
+                    </span>
+
+                </div>
+
+
+                <div class="create-file-box">
+
+                    <label class="create-file-title" for="project-file">
+                        📎 Add Photo or Document
+                    </label>
+
+                    <span class="create-file-description">
+                        Choose an image or document to attach to your project.
+                    </span>
+
+                    <input
+                        type="file"
+                        id="project-file"
+                        name="file"
+                        class="file-input"
+                        accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.xls,.xlsx,.txt"
+                    >
+
+                    <div id="selectedFileName" class="selected-file-name">
+                        No file selected
+                    </div>
+
+                </div>
+
+                <button type="submit" class="project-add">
+                    + Create Project
+                </button>
+
+            </form>
+
+        </section>
+
+
+        <!-- PROJECT LIST -->
+
+        <section class="panel" style="margin-top:25px;">
+
+            <div class="panel-heading">
+                <div>
+                    <h2>My Projects</h2>
+                    <p>All your projects in one place.</p>
+                </div>
+            </div>
+
+            <div class="project-grid">
+
+                {% for project in projects %}
+
+                    <div class="project-card">
+
+                        <div class="project-icon">📁</div>
+
+                        <h3>{{ project.name }}</h3>
+
+                        <p>
+                            {{ project.description or "No description added yet." }}
+                        </p>
+
+                        <span class="project-status {% if project.status == 'Completed' %}completed{% endif %}">
+                            {{ project.status }}
+                        </span>
+
+                        <div class="project-date">
+                            📅 Deadline:
+                            {% if project.due_date %}
+                                {{ project.due_date }}
+                            {% else %}
+                                Not scheduled
+                            {% endif %}
+                        </div>
+
+
+                        <!-- PROJECT ACTIONS -->
+
+                        <div class="project-actions">
+
+                            {% if project.status != 'Completed' %}
+
+                                <form action="/complete-project/{{ project.id }}" method="POST">
+
+                                    <button type="submit" class="project-button finish-project">
+                                        ✓ Complete
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                            <form action="/delete-project/{{ project.id }}" method="POST">
+
+                                <button
+                                    type="button"
+                                    class="project-button remove-project"
+                                    onclick="openDeleteModal(this.form)"
+                                >
+                                    Delete
+                                </button>
+
+                            </form>
+
+                        </div>
+
+
+                        <!-- ATTACHMENTS -->
+
+                        <div class="attachment-section">
+
+                            <div class="attachment-heading">
+                                📎 Attachments
+                            </div>
+
+                            {% set files = project_attachments.get(project.id, []) %}
+
+                            {% if files %}
+
+                                <div class="attachment-list">
+
+                                    {% for attachment in files %}
+
+                                        <div class="attachment-item">
+
+                                            {% if attachment.file_type in ['jpg', 'jpeg', 'png', 'webp'] %}
+
+                                                <a
+                                                    href="{{ url_for('uploaded_file', filename=attachment.stored_name) }}"
+                                                    target="_blank"
+                                                >
+                                                    <img
+                                                        src="{{ url_for('uploaded_file', filename=attachment.stored_name) }}"
+                                                        class="attachment-preview"
+                                                        alt="Project image"
+                                                    >
+                                                </a>
+
+                                            {% else %}
+
+                                                <div class="attachment-file-icon">
+                                                    📄
+                                                </div>
+
+                                            {% endif %}
+
+                                            <div class="attachment-info">
+
+                                                <strong>{{ attachment.original_name }}</strong>
+
+                                                <small>{{ attachment.file_type|upper }}</small>
+
+                                                <div class="attachment-links">
+
+                                                    <a href="{{ url_for('download_file', filename=attachment.stored_name) }}">
+                                                        Download
+                                                    </a>
+
+                                                    {% if attachment.file_type in ['jpg', 'jpeg', 'png', 'webp'] %}
+
+                                                        <a
+                                                            href="{{ url_for('uploaded_file', filename=attachment.stored_name) }}"
+                                                            target="_blank"
+                                                        >
+                                                            View
+                                                        </a>
+
+                                                    {% endif %}
+
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+                            {% else %}
+
+                                <p class="no-attachments">
+                                    No files uploaded yet.
+                                </p>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="empty-projects">
+                        <div style="font-size:40px; margin-bottom:15px;">📂</div>
+                        <h3>No projects yet</h3>
+                        <p style="margin-top:8px;">
+                            Create your first project to get started.
+                        </p>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <footer class="footer">
+            <span>© 2026 TaskFlow</span>
+            <span>Organize your work. Achieve more.</span>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- DELETE CONFIRMATION MODAL -->
+
+<div id="deleteModal" class="delete-modal">
+
+    <div class="delete-modal-content">
+
+        <div class="modal-cartoon">🐻</div>
+
+        <h2>Delete this project?</h2>
+
+        <p>
+            Are you sure you want to delete this project?
+            This action cannot be undone.
+        </p>
+
+        <div class="modal-buttons">
+
+            <button
+                type="button"
+                class="modal-button cancel-button"
+                onclick="closeDeleteModal()"
+            >
+                Cancel
+            </button>
+
+            <button
+                type="button"
+                class="modal-button confirm-button"
+                onclick="confirmDelete()"
+            >
+                Yes, delete
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    let selectedDeleteForm = null;
+
+    function openDeleteModal(form) {
+        selectedDeleteForm = form;
+        document.getElementById("deleteModal").style.display = "flex";
+    }
+
+    function closeDeleteModal() {
+        document.getElementById("deleteModal").style.display = "none";
+        selectedDeleteForm = null;
+    }
+
+    function confirmDelete() {
+        if (selectedDeleteForm) {
+            selectedDeleteForm.submit();
+        }
+    }
+
+    const projectFile = document.getElementById("project-file");
+    const selectedFileName = document.getElementById("selectedFileName");
+
+    projectFile.addEventListener("change", function() {
+
+        if (this.files.length > 0) {
+            selectedFileName.textContent = "Selected: " + this.files[0].name;
+        } else {
+            selectedFileName.textContent = "No file selected";
+        }
+
+    });
+
+    document.getElementById("deleteModal").addEventListener("click", function(event) {
+        if (event.target === this) {
+            closeDeleteModal();
+        }
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            closeDeleteModal();
+        }
+    });
+
+</script>
+
+</body>
+</html>
